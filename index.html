@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>FREE ZONE</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: #02050d;
+    --blue: #19b5ff;
+    --blue-deep: #0a4dff;
+    --gold: #ffcf4d;
+    --gold-deep: #ff9d00;
+    --text: #e9f4ff;
+    --muted: #8db8d9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Vazirmatn", -apple-system, "Segoe UI", Tahoma, sans-serif;
+    overflow-x: hidden;
+  }
+  button { font-family: inherit; }
+
+  /* ---------- پس‌زمینه ---------- */
+  .bg {
+    position: fixed; inset: 0; z-index: 0; overflow: hidden;
+    background:
+      radial-gradient(circle at 18% 12%, rgba(25,181,255,.20), transparent 46%),
+      radial-gradient(circle at 88% 90%, rgba(255,207,77,.15), transparent 46%),
+      var(--bg);
+  }
+  .grid {
+    position: absolute; inset: -50% -50% 0 -50%;
+    background-image:
+      linear-gradient(rgba(25,181,255,.16) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(25,181,255,.16) 1px, transparent 1px);
+    background-size: 44px 44px;
+    transform: perspective(500px) rotateX(62deg);
+    transform-origin: top;
+    animation: gridMove 6s linear infinite;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 45%);
+            mask-image: linear-gradient(to bottom, transparent 0%, #000 45%);
+  }
+  @keyframes gridMove { to { background-position: 0 44px; } }
+  #fx { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+  .vignette {
+    position: fixed; inset: 0; z-index: 2; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.65) 100%);
+  }
+
+  /* ---------- لوگوی نئونی (لوله‌های نور) ---------- */
+  .logo { display: block; width: 100%; height: auto; overflow: visible;
+    filter: drop-shadow(0 0 5px rgba(25,181,255,.85)) drop-shadow(0 0 16px rgba(255,207,77,.45)) drop-shadow(0 0 34px rgba(10,77,255,.55));
+  }
+  .logo .lb { stroke-width: 5.5; opacity: .16; }
+  .logo .ll {
+    stroke-width: 5.5; opacity: 0;
+    stroke-dasharray: 1; stroke-dashoffset: 1;
+    transition: stroke-dashoffset .6s cubic-bezier(.25,.8,.25,1), opacity .08s linear;
+  }
+  .logo .ll.on { opacity: 1; stroke-dashoffset: 0; animation: tube 4s infinite; }
+  @keyframes tube {
+    0%, 91%, 94%, 97%, 100% { opacity: 1; }
+    92% { opacity: .45; }
+    95% { opacity: .75; }
+  }
+  .logo.full { animation: logoPulse 1.6s ease-in-out infinite; }
+  @keyframes logoPulse { 50% { filter: drop-shadow(0 0 8px rgba(25,181,255,1)) drop-shadow(0 0 26px rgba(255,207,77,.8)) drop-shadow(0 0 50px rgba(10,77,255,.8)); } }
+
+  /* ---------- لودینگ ---------- */
+  #loader {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 42%, rgba(10,40,90,.35), var(--bg) 70%);
+    transition: opacity .8s ease, transform .9s cubic-bezier(.6,0,.2,1), filter .8s ease, visibility .9s;
+  }
+  #loader.out { opacity: 0; transform: scale(1.5); filter: blur(8px); visibility: hidden; }
+  #flash {
+    position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle at 50% 42%, #fff6cf 0%, rgba(255,207,77,.75) 18%, rgba(25,181,255,.35) 45%, transparent 70%);
+  }
+  #flash.go { animation: flash 1s ease-out; }
+  @keyframes flash { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+
+  .scan {
+    position: absolute; left: 0; right: 0; height: 120px; top: -120px; pointer-events: none;
+    background: linear-gradient(to bottom, transparent, rgba(25,181,255,.14), transparent);
+    animation: scan 3.2s linear infinite;
+  }
+  @keyframes scan { to { top: 100%; } }
+
+  .corner { position: absolute; width: 34px; height: 34px; border: 2px solid var(--blue); opacity: .75;
+    box-shadow: 0 0 12px rgba(25,181,255,.6); }
+  .corner.tl { top: calc(18px + env(safe-area-inset-top)); left: 18px; border-right: 0; border-bottom: 0; }
+  .corner.tr { top: calc(18px + env(safe-area-inset-top)); right: 18px; border-left: 0; border-bottom: 0; }
+  .corner.bl { bottom: calc(18px + env(safe-area-inset-bottom)); left: 18px; border-right: 0; border-top: 0; border-color: var(--gold); box-shadow: 0 0 12px rgba(255,207,77,.6); }
+  .corner.br { bottom: calc(18px + env(safe-area-inset-bottom)); right: 18px; border-left: 0; border-top: 0; border-color: var(--gold); box-shadow: 0 0 12px rgba(255,207,77,.6); }
+
+  .reactor-wrap { position: relative; width: 230px; height: 230px; }
+  .reactor { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 10px rgba(25,181,255,.55)); }
+  .reactor .r-thin { fill: none; stroke: rgba(25,181,255,.28); stroke-width: 1; }
+  .reactor .r-dash { fill: none; stroke: var(--blue); stroke-width: 3; stroke-dasharray: 2 9; opacity: .8; }
+  .reactor .r-arc { fill: none; stroke: var(--gold); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 150 62; filter: drop-shadow(0 0 6px rgba(255,207,77,.9)); }
+  .reactor .r-arc2 { fill: none; stroke: var(--blue); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 38 28 8 28; opacity: .9; }
+  .reactor .r-track { fill: none; stroke: rgba(255,255,255,.07); stroke-width: 6; }
+  .reactor .r-prog { fill: none; stroke: url(#rg); stroke-width: 6; stroke-linecap: round; filter: drop-shadow(0 0 7px rgba(255,207,77,.8)); }
+  .reactor .spark { fill: #fff; filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px var(--gold)); }
+  .spin { transform-origin: 110px 110px; animation: spin 14s linear infinite; }
+  .spin.rev { animation-direction: reverse; animation-duration: 9s; }
+  .spin.med { animation-duration: 6s; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .pct {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    direction: ltr; font-weight: 900; font-variant-numeric: tabular-nums;
+    font-size: 50px; letter-spacing: .02em; color: #fff3c4;
+    text-shadow: 0 0 10px rgba(255,207,77,.9), 0 0 26px rgba(25,181,255,.8);
+  }
+  .pct small { font-size: 18px; margin-left: 2px; margin-top: 12px; color: var(--blue); text-shadow: 0 0 8px var(--blue); }
+  .pct.glitch { animation: glitch .28s steps(2) 1; }
+  @keyframes glitch {
+    0% { transform: translate(0); text-shadow: -3px 0 var(--blue), 3px 0 var(--gold); }
+    50% { transform: translate(2px, -1px); text-shadow: 3px 0 var(--blue), -3px 0 var(--gold); }
+    100% { transform: translate(0); }
+  }
+
+  #loader .logo-box { width: min(84vw, 340px); margin-top: 26px; }
+  .status {
+    margin-top: 26px; height: 18px; direction: ltr;
+    font-size: 12px; letter-spacing: .34em; color: var(--blue);
+    text-shadow: 0 0 10px rgba(25,181,255,.9);
+    font-family: "Courier New", monospace; font-weight: 700;
+  }
+  .bar {
+    margin-top: 14px; width: min(64vw, 240px); height: 5px; border-radius: 5px;
+    background: rgba(255,255,255,.07); position: relative; direction: ltr;
+    box-shadow: 0 0 14px rgba(25,181,255,.35);
+  }
+  .bar i {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 5px;
+    background: linear-gradient(90deg, var(--blue), var(--gold));
+    box-shadow: 0 0 12px var(--gold);
+  }
+  .bar i::after {
+    content: ""; position: absolute; right: -4px; top: 50%; width: 10px; height: 10px; margin-top: -5px;
+    border-radius: 50%; background: #fff; box-shadow: 0 0 10px #fff, 0 0 22px var(--gold);
+  }
+  .skip { position: absolute; bottom: calc(60px + env(safe-area-inset-bottom)); font-size: 11px; color: rgba(141,184,217,.55); letter-spacing: .04em; }
+
+  /* ---------- برنامه اصلی ---------- */
+  #app {
+    position: relative; z-index: 3; min-height: 100%;
+    width: 100%; max-width: 460px; margin: 0 auto;
+    padding: calc(30px + env(safe-area-inset-top)) 18px calc(34px + env(safe-area-inset-bottom));
+    opacity: 0; visibility: hidden;
+    transition: opacity .9s ease .1s;
+  }
+  #app.show { opacity: 1; visibility: visible; }
+  #app.show header { animation: headIn 1.1s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes headIn { from { opacity: 0; transform: scale(.82); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+  header { text-align: center; }
+  header .logo-box { width: min(86vw, 350px); margin: 0 auto; }
+  header p { margin-top: 16px; font-size: 13px; color: var(--muted); }
+  .line {
+    width: 72%; max-width: 270px; height: 2px; margin: 16px auto 0;
+    background: linear-gradient(90deg, transparent, var(--blue), var(--gold), var(--blue), transparent);
+    box-shadow: 0 0 14px var(--blue);
+  }
+
+  .view { display: none; margin-top: 28px; }
+  .view.active { display: block; animation: viewIn .4s ease both; }
+  @keyframes viewIn { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+
+  /* سه بخش صفحه اصلی */
+  .sec {
+    width: 100%; display: flex; align-items: center; gap: 12px; text-align: right;
+    margin-bottom: 14px; padding: 18px 16px; cursor: pointer; color: var(--text);
+    border-radius: 20px; border: 1px solid rgba(25,181,255,.5);
+    background: linear-gradient(160deg, rgba(10,30,70,.7), rgba(5,11,28,.8));
+    box-shadow: 0 0 18px rgba(25,181,255,.22), inset 0 0 26px rgba(25,181,255,.06);
+    transition: transform .15s, box-shadow .25s, border-color .25s;
+  }
+  .sec:active { transform: scale(.975); border-color: var(--gold); box-shadow: 0 0 26px rgba(255,207,77,.5); }
+  .sec.hero { border-color: rgba(255,207,77,.75); box-shadow: 0 0 24px rgba(255,207,77,.3), inset 0 0 30px rgba(255,207,77,.08); }
+  .sec .ico {
+    flex: none; width: 54px; height: 54px; border-radius: 16px; font-size: 27px;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 30% 25%, rgba(255,207,77,.25), rgba(10,77,255,.18));
+    border: 1px solid rgba(255,207,77,.45);
+  }
+  .sec .txt { flex: 1; min-width: 0; }
+  .sec .txt b { display: block; font-size: 15px; font-weight: 800; }
+  .sec .txt small { display: block; margin-top: 5px; font-size: 12px; color: var(--muted); }
+  .sec .badge {
+    flex: none; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    color: #1a1200; background: linear-gradient(135deg, #fff0a8, var(--gold));
+    box-shadow: 0 0 12px rgba(255,207,77,.6);
+  }
+  .sec .arrow { flex: none; font-size: 26px; color: var(--blue); text-shadow: 0 0 10px var(--blue); }
+
+  /* صفحات داخلی */
+  .topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .backbtn {
+    border: 1px solid rgba(25,181,255,.55); background: rgba(3,10,28,.7); color: var(--blue);
+    border-radius: 12px; padding: 8px 14px; font-size: 13px; cursor: pointer;
+  }
+  .vtitle { font-size: 17px; font-weight: 800; color: var(--gold); text-shadow: 0 0 12px rgba(255,207,77,.6); }
+
+  .empty {
+    text-align: center; padding: 38px 20px; border-radius: 22px;
+    border: 1px dashed rgba(25,181,255,.55);
+    background: linear-gradient(160deg, rgba(10,30,70,.5), rgba(5,11,28,.7));
+    box-shadow: 0 0 22px rgba(25,181,255,.18);
+  }
+  .empty .big { font-size: 46px; display: inline-block; animation: bob 2.6s ease-in-out infinite; filter: drop-shadow(0 0 14px rgba(255,207,77,.8)); }
+  @keyframes bob { 50% { transform: translateY(-8px); } }
+  .empty h3 { margin-top: 14px; font-size: 18px; font-weight: 800; color: var(--gold); text-shadow: 0 0 12px rgba(255,207,77,.6); line-height: 1.7; }
+  .empty p { margin-top: 8px; font-size: 13px; color: var(--muted); line-height: 1.9; }
+
+  .tcard {
+    margin-bottom: 14px; padding: 18px 16px; border-radius: 20px;
+    border: 1px solid rgba(25,181,255,.5);
+    background: linear-gradient(160deg, rgba(10,30,70,.7), rgba(5,11,28,.8));
+    box-shadow: 0 0 18px rgba(25,181,255,.22);
+  }
+  .tcard .tt { font-size: 16px; font-weight: 800; }
+  .tcard .meta { margin-top: 10px; font-size: 12.5px; color: var(--muted); line-height: 2; }
+  .state { display: inline-block; margin-top: 10px; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+  .state.open { color: #1a1200; background: linear-gradient(135deg, #fff0a8, var(--gold)); }
+  .state.soon, .state.live { color: var(--blue); border: 1px solid var(--blue); }
+  .state.closed { color: #ff8aa1; border: 1px solid #ff8aa1; }
+
+  .win { margin-bottom: 14px; padding: 16px; border-radius: 20px; border: 1px solid rgba(255,207,77,.55);
+    background: linear-gradient(160deg, rgba(40,28,6,.55), rgba(5,11,28,.8)); box-shadow: 0 0 18px rgba(255,207,77,.18); }
+  .win .tt { font-size: 14px; color: var(--gold); font-weight: 800; margin-bottom: 8px; }
+  .win div.row { font-size: 14px; line-height: 2.1; }
+
+  .card {
+    padding: 24px 18px; border-radius: 22px;
+    background: linear-gradient(160deg, rgba(10,30,70,.65), rgba(6,12,30,.75));
+    border: 1px solid rgba(25,181,255,.5);
+    box-shadow: 0 0 22px rgba(25,181,255,.3), inset 0 0 28px rgba(255,207,77,.07);
+  }
+  .card h2 { font-size: 16px; text-align: center; margin-bottom: 6px; color: var(--gold); text-shadow: 0 0 12px rgba(255,207,77,.7); }
+  .card .sub { text-align: center; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+  label { display: block; font-size: 13px; margin: 14px 4px 7px; color: #9fd8ff; }
+  input {
+    width: 100%; padding: 14px 16px; font-size: 16px; color: var(--text);
+    background: rgba(3,10,28,.85); border: 1px solid rgba(25,181,255,.55); border-radius: 14px; outline: none;
+    transition: .25s; font-family: inherit;
+  }
+  input::placeholder { color: rgba(159,216,255,.4); }
+  input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,207,77,.18), 0 0 18px rgba(255,207,77,.5); }
+  .btn {
+    width: 100%; margin-top: 22px; padding: 15px; font-size: 17px; font-weight: 800;
+    color: #1a1200; cursor: pointer; border: 0; border-radius: 16px;
+    background: linear-gradient(135deg, #fff0a8, var(--gold) 45%, var(--gold-deep));
+    box-shadow: 0 0 22px rgba(255,207,77,.7), 0 0 46px rgba(25,181,255,.4);
+    transition: transform .15s; animation: pulse 2.2s infinite;
+  }
+  .btn.small { width: auto; margin-top: 14px; padding: 10px 26px; font-size: 14px; border-radius: 12px; }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .5; animation: none; }
+  @keyframes pulse { 50% { box-shadow: 0 0 32px rgba(255,207,77,.95), 0 0 64px rgba(25,181,255,.65); } }
+  .err { min-height: 18px; margin-top: 12px; text-align: center; font-size: 13px; color: #ff6b8a; }
+  footer { margin-top: 28px; font-size: 12px; color: rgba(159,216,255,.5); text-align: center; direction: ltr; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .grid, .scan, .spin, .logo.full, .empty .big, .btn, .logo .ll.on { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="bg"><div class="grid"></div></div>
+  <canvas id="fx"></canvas>
+  <div class="vignette"></div>
+
+  <!-- ========== لودینگ ========== -->
+  <div id="loader">
+    <div class="scan"></div>
+    <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+
+    <div class="reactor-wrap">
+      <svg class="reactor" viewBox="0 0 220 220" aria-hidden="true">
+        <defs>
+          <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#19b5ff"/><stop offset="1" stop-color="#ffcf4d"/>
+          </linearGradient>
+        </defs>
+        <circle class="r-thin" cx="110" cy="110" r="106"/>
+        <g class="spin"><circle class="r-dash" cx="110" cy="110" r="98"/></g>
+        <g class="spin rev"><circle class="r-arc" cx="110" cy="110" r="86"/></g>
+        <g class="spin med"><circle class="r-arc2" cx="110" cy="110" r="76"/></g>
+        <circle class="r-track" cx="110" cy="110" r="64"/>
+        <circle id="prog" class="r-prog" cx="110" cy="110" r="64" transform="rotate(-90 110 110)"/>
+        <g>
+          <circle class="spark" cx="110" cy="4" r="3.4"/>
+          <animateTransform attributeName="transform" type="rotate" from="0 110 110" to="360 110 110" dur="2.6s" repeatCount="indefinite"/>
+        </g>
+      </svg>
+      <div class="pct" id="pct"><span id="pctnum">0</span><small>%</small></div>
+    </div>
+
+    <div class="logo-box" id="logoLoader"></div>
+    <div class="status" id="status">INITIALIZING ARENA</div>
+    <div class="bar"><i id="barfill"></i></div>
+    <div class="skip" id="skip" style="visibility:hidden">برای رد کردن لمس کن</div>
+  </div>
+  <div id="flash"></div>
+
+  <!-- ========== برنامه اصلی ========== -->
+  <main id="app">
+    <header>
+      <div class="logo-box" id="logoMain"></div>
+      <p>مخصوص تورنومنت‌های گپ FREE ZONE</p>
+      <div class="line"></div>
+    </header>
+
+    <!-- خانه: سه بخش -->
+    <section class="view active" id="v-home">
+      <button class="sec hero" data-go="tournaments">
+        <span class="ico">🏆</span>
+        <span class="txt"><b>تورنومنت‌های FREE ZONE</b><small>تورنومنت‌های فعال و ثبت‌نام</small></span>
+        <span class="badge" id="badge-t">بزودی</span>
+        <span class="arrow">‹</span>
+      </button>
+      <button class="sec" data-go="past">
+        <span class="ico">🕘</span>
+        <span class="txt"><b>تورنومنت‌های گذشته</b><small>بایگانی تورنومنت‌های برگزارشده</small></span>
+        <span class="arrow">‹</span>
+      </button>
+      <button class="sec" data-go="winners">
+        <span class="ico">👑</span>
+        <span class="txt"><b>برندگان</b><small>قهرمان‌های FREE ZONE</small></span>
+        <span class="arrow">‹</span>
+      </button>
+    </section>
+
+    <!-- تورنومنت‌ها -->
+    <section class="view" id="v-tournaments">
+      <div class="topbar"><button class="backbtn" data-back>بازگشت</button><span class="vtitle">تورنومنت‌های FREE ZONE</span></div>
+      <div id="list-t"></div>
+    </section>
+
+    <!-- گذشته -->
+    <section class="view" id="v-past">
+      <div class="topbar"><button class="backbtn" data-back>بازگشت</button><span class="vtitle">تورنومنت‌های گذشته</span></div>
+      <div id="list-p"></div>
+    </section>
+
+    <!-- برندگان -->
+    <section class="view" id="v-winners">
+      <div class="topbar"><button class="backbtn" data-back>بازگشت</button><span class="vtitle">برندگان</span></div>
+      <div id="list-w"></div>
+    </section>
+
+    <!-- ثبت‌نام (فقط از داخل یک تورنومنت باز می‌شود) -->
+    <section class="view" id="v-register">
+      <div class="topbar"><button class="backbtn" data-back>بازگشت</button><span class="vtitle">ثبت‌نام در تورنومنت</span></div>
+      <div class="card">
+        <h2 id="reg-title"></h2>
+        <div class="sub">اطلاعات بازی خودت رو وارد کن</div>
+        <label for="gid">آیدی بازی</label>
+        <input id="gid" type="text" autocomplete="off" placeholder="آیدی داخل بازی" dir="ltr">
+        <label for="nick">نام نمایشی (اختیاری)</label>
+        <input id="nick" type="text" autocomplete="off" placeholder="اسمی که می‌خوای نمایش داده بشه">
+        <div class="err" id="err"></div>
+        <button class="btn" id="send">ثبت‌نام</button>
+      </div>
+    </section>
+
+    <footer>FREE ZONE ⚡ Competition</footer>
+  </main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =====================================================================
+     ✏️  محتوای برنامه — فقط همین بخش رو ویرایش کن
+     ===================================================================== */
+
+  // تورنومنت‌های فعال. تا وقتی این لیست خالیه، پیام «بزودی» نشون داده می‌شه
+  // و هیچ گزینه ثبت‌نامی وجود نداره. نمونه:
+  //   { id: "t1", name: "تورنومنت اول FREE ZONE", game: "نام بازی",
+  //     date: "جمعه ۲۵ آذر - ساعت ۲۱", prize: "جایزه", status: "open" }
+  // status: "open" (ثبت‌نام باز) | "soon" (بزودی) | "live" (در حال برگزاری) | "closed" (ثبت‌نام بسته)
+  // فقط وقتی status برابر "open" باشه، دکمه ثبت‌نام نشون داده می‌شه.
+  const TOURNAMENTS = [
+  ];
+
+  // تورنومنت‌های گذشته. نمونه: { name: "نام تورنومنت", game: "نام بازی", date: "تاریخ" }
+  const PAST = [
+  ];
+
+  // برندگان. نمونه: { tournament: "نام تورنومنت", first: "نفر اول", second: "نفر دوم", third: "نفر سوم" }
+  const WINNERS = [
+  ];
+
+  /* ===================================================================== */
+
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) {
+    try { tg.ready(); tg.expand(); tg.setHeaderColor('#02050d'); tg.setBackgroundColor('#02050d'); } catch (e) {}
+  }
+
+  /* ---------- لوگوی نئونی FREE ZONE: حروف با مسیرهای SVG ---------- */
+  const PATHS = {
+    F: 'M34 4H8V56M8 29H27',
+    R: 'M8 56V4H24Q35 4 35 16.5Q35 29 24 29H8M23 29L35 56',
+    E: 'M34 4H8V56H34M8 29H28',
+    Z: 'M6 4H34L6 56H34',
+    O: 'M10 4H30Q36 4 36 10V50Q36 56 30 56H10Q4 56 4 50V10Q4 4 10 4Z',
+    N: 'M8 56V4L32 56V4'
+  };
+  const LAYOUT = [['F', 0], ['R', 50], ['E', 100], ['E', 150], ['Z', 230], ['O', 280], ['N', 330], ['E', 380]];
+
+  const COLORS = ['#19b5ff', '#3cc2ff', '#66d0ff', '#8fdcff', '#ffe9a0', '#ffd75e', '#ffc82e', '#ffb800'];
+  function logoSVG() {
+    let base = '', lit = '';
+    LAYOUT.forEach(function (it, i) {
+      const tr = 'translate(' + it[1] + ' 0)';
+      base += '<path class="lb" stroke="' + COLORS[i] + '" d="' + PATHS[it[0]] + '" transform="' + tr + '"/>';
+      lit += '<path class="ll" stroke="' + COLORS[i] + '" data-i="' + i + '" pathLength="1" d="' + PATHS[it[0]] + '" transform="' + tr + '" style="animation-delay:' + (Math.random() * 4).toFixed(2) + 's"/>';
+    });
+    return '<svg class="logo" viewBox="-8 -8 432 72" role="img" aria-label="FREE ZONE">' +
+      '<g fill="none" stroke-linecap="round" stroke-linejoin="round">' + base + lit + '</g></svg>';
+  }
+  $('#logoLoader').innerHTML = logoSVG();
+  $('#logoMain').innerHTML = logoSVG();
+  const loaderLogo = $('#logoLoader .logo');
+  const loaderLetters = $$('#logoLoader .ll');
+
+  /* ---------- پس‌زمینه ستاره‌ای (سرعت نور) ---------- */
+  const cv = $('#fx'), cx = cv.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.width = Math.round(innerWidth * DPR);
+    H = cv.height = Math.round(innerHeight * DPR);
+    cv.style.width = innerWidth + 'px';
+    cv.style.height = innerHeight + 'px';
+  }
+  resize();
+  addEventListener('resize', resize);
+
+  const STARS = [];
+  function resetStar(s, init) {
+    s.x = Math.random() * 2 - 1; s.y = Math.random() * 2 - 1;
+    s.z = init ? Math.random() : 1; s.pz = s.z; s.c = Math.random() < .5;
+  }
+  for (let i = 0; i < 110; i++) { const s = {}; resetStar(s, true); STARS.push(s); }
+  let speed = .006, targetSpeed = .006;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function drawStars() {
+    speed += (targetSpeed - speed) * .06;
+    cx.clearRect(0, 0, W, H);
+    cx.globalCompositeOperation = 'lighter';
+    cx.lineCap = 'round';
+    const mx = W / 2, my = H * .42, sc = Math.min(W, H) * .5;
+    for (let i = 0; i < STARS.length; i++) {
+      const s = STARS[i];
+      s.pz = s.z; s.z -= speed;
+      if (s.z <= .03) { resetStar(s, false); continue; }
+      const x1 = mx + s.x / s.pz * sc, y1 = my + s.y / s.pz * sc;
+      const x2 = mx + s.x / s.z * sc, y2 = my + s.y / s.z * sc;
+      if ((x2 < 0 || x2 > W) && (y2 < 0 || y2 > H)) { resetStar(s, false); continue; }
+      const a = Math.min(1, (1 - s.z) * 1.1);
+      cx.strokeStyle = s.c ? 'rgba(255,207,77,' + a + ')' : 'rgba(25,181,255,' + a + ')';
+      cx.lineWidth = ((1 - s.z) * 2.4 + .5) * DPR;
+      cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
+    }
+    requestAnimationFrame(drawStars);
+  }
+  drawStars();
+
+  /* ---------- منطق لودینگ ---------- */
+  const R = 64, CIRC = 2 * Math.PI * R;
+  const ring = $('#prog'), pctNum = $('#pctnum'), pctBox = $('#pct');
+  const barFill = $('#barfill'), statusEl = $('#status'), skipEl = $('#skip');
+  ring.style.strokeDasharray = CIRC;
+  ring.style.strokeDashoffset = CIRC;
+
+  const MESSAGES = [
+    [0, 'INITIALIZING ARENA'], [22, 'LOADING PLAYERS'], [46, 'SYNCING TOURNAMENTS'],
+    [70, 'CHARGING NEON CORE'], [92, 'ARENA READY']
+  ];
+  const DURATION = reduce ? 1200 : 4000;
+  let startT = null, prog = 0, skipping = false, finished = false, lastMsg = -1, lastInt = -1;
+
+  function setProgress(p) {
+    const v = Math.min(1, p);
+    ring.style.strokeDashoffset = CIRC * (1 - v);
+    barFill.style.width = (v * 100) + '%';
+    const n = Math.floor(v * 100);
+    if (n !== lastInt) {
+      lastInt = n; pctNum.textContent = n;
+      if (n % 25 === 0 && n > 0 && n < 100) { pctBox.classList.remove('glitch'); void pctBox.offsetWidth; pctBox.classList.add('glitch'); }
+    }
+    let mi = 0;
+    for (let i = 0; i < MESSAGES.length; i++) if (n >= MESSAGES[i][0]) mi = i;
+    if (mi !== lastMsg) { lastMsg = mi; statusEl.textContent = MESSAGES[mi][1]; }
+    // روشن شدن حروف لوگو به‌ترتیب
+    for (let i = 0; i < loaderLetters.length; i++) {
+      if (v >= .1 + i * .1) loaderLetters[i].classList.add('on');
+    }
+  }
+
+  function loaderTick(now) {
+    if (startT === null) startT = now;
+    const raw = Math.min(1, (now - startT) / DURATION);
+    const eased = raw * raw * (3 - 2 * raw);
+    prog = Math.max(prog, eased);
+    if (skipping) prog += (1 - prog) * .18 + .004;
+    setProgress(prog);
+    if (prog >= .995 && !finished) { finish(); return; }
+    requestAnimationFrame(loaderTick);
+    // سرعت ستاره‌ها با پیشرفت زیاد می‌شه
+    targetSpeed = .006 + prog * prog * .075;
+  }
+
+  function finish() {
+    finished = true;
+    setProgress(1);
+    loaderLogo.classList.add('full');
+    targetSpeed = .16;
+    const flash = $('#flash');
+    flash.classList.add('go');
+    setTimeout(function () {
+      $('#loader').classList.add('out');
+      targetSpeed = .006;
+      $('#app').classList.add('show');
+      $$('#logoMain .ll').forEach(function (l, i) { setTimeout(function () { l.classList.add('on'); }, 250 + i * 110); });
+      setTimeout(function () { $('#logoMain .logo').classList.add('full'); }, 1500);
+    }, 520);
+    setTimeout(function () { $('#loader').style.display = 'none'; }, 1700);
+  }
+
+  setTimeout(function () { skipEl.style.visibility = 'visible'; }, 1400);
+  $('#loader').addEventListener('click', function () { if (prog > .25) skipping = true; });
+  requestAnimationFrame(loaderTick);
+
+  /* ---------- ناوبری بین صفحه‌ها ---------- */
+  const stack = ['home'];
+  function updateBack() {
+    if (!tg || !tg.BackButton) return;
+    try { stack.length > 1 ? tg.BackButton.show() : tg.BackButton.hide(); } catch (e) {}
+  }
+  function go(id, push) {
+    $$('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'v-' + id); });
+    if (push !== false) stack.push(id);
+    updateBack();
+    window.scrollTo(0, 0);
+  }
+  function back() {
+    if (stack.length > 1) { stack.pop(); go(stack[stack.length - 1], false); }
+  }
+  if (tg && tg.BackButton) { try { tg.BackButton.onClick(back); } catch (e) {} }
+  $$('[data-go]').forEach(function (b) { b.addEventListener('click', function () { go(b.dataset.go); }); });
+  $$('[data-back]').forEach(function (b) { b.addEventListener('click', back); });
+
+  /* ---------- نمایش محتوا ---------- */
+  function emptyBox(icon, title, text) {
+    return '<div class="empty"><span class="big">' + icon + '</span><h3>' + title + '</h3><p>' + text + '</p></div>';
+  }
+  const STATE_LABEL = { open: 'ثبت‌نام باز است', soon: 'بزودی', live: 'در حال برگزاری', closed: 'ثبت‌نام بسته شد' };
+
+  function renderTournaments() {
+    const box = $('#list-t');
+    const openCount = TOURNAMENTS.filter(function (t) { return t.status === 'open'; }).length;
+    const badge = $('#badge-t');
+    if (!TOURNAMENTS.length) {
+      badge.textContent = 'بزودی';
+      box.innerHTML = emptyBox('⚡', 'بزودی تورنومنت‌های خفنی در راهه 🔥', 'به‌محض اعلام اولین تورنومنت، ثبت‌نام همین‌جا باز می‌شه.');
+      return;
+    }
+    if (openCount) { badge.textContent = openCount + ' فعال'; } else { badge.style.display = 'none'; }
+    box.innerHTML = TOURNAMENTS.map(function (t, i) {
+      const st = STATE_LABEL[t.status] ? t.status : 'soon';
+      const meta = [];
+      if (t.game) meta.push('🎮 ' + esc(t.game));
+      if (t.date) meta.push('📅 ' + esc(t.date));
+      if (t.prize) meta.push('🎁 ' + esc(t.prize));
+      return '<div class="tcard"><div class="tt">' + esc(t.name) + '</div>' +
+        (meta.length ? '<div class="meta">' + meta.join('<br>') + '</div>' : '') +
+        '<span class="state ' + st + '">' + STATE_LABEL[st] + '</span>' +
+        (st === 'open' ? '<br><button class="btn small" data-reg="' + i + '">ثبت‌نام</button>' : '') + '</div>';
+    }).join('');
+    $$('[data-reg]', box).forEach(function (b) { b.addEventListener('click', function () { openRegister(+b.dataset.reg); }); });
+  }
+
+  function renderPast() {
+    const box = $('#list-p');
+    if (!PAST.length) {
+      box.innerHTML = emptyBox('🕘', 'هنوز تورنومنتی برگزار نشده', 'تورنومنت‌هایی که تموم بشن، اینجا ثبت می‌شن.');
+      return;
+    }
+    box.innerHTML = PAST.map(function (t) {
+      const meta = [];
+      if (t.game) meta.push('🎮 ' + esc(t.game));
+      if (t.date) meta.push('📅 ' + esc(t.date));
+      return '<div class="tcard"><div class="tt">' + esc(t.name) + '</div>' +
+        (meta.length ? '<div class="meta">' + meta.join('<br>') + '</div>' : '') + '</div>';
+    }).join('');
+  }
+
+  function renderWinners() {
+    const box = $('#list-w');
+    if (!WINNERS.length) {
+      box.innerHTML = emptyBox('👑', 'هنوز برنده‌ای ثبت نشده', 'اولین قهرمان FREE ZONE می‌تونه تو باشی.');
+      return;
+    }
+    box.innerHTML = WINNERS.map(function (w) {
+      return '<div class="win"><div class="tt">' + esc(w.tournament) + '</div>' +
+        (w.first ? '<div class="row">🥇 ' + esc(w.first) + '</div>' : '') +
+        (w.second ? '<div class="row">🥈 ' + esc(w.second) + '</div>' : '') +
+        (w.third ? '<div class="row">🥉 ' + esc(w.third) + '</div>' : '') + '</div>';
+    }).join('');
+  }
+
+  /* ---------- ثبت‌نام ---------- */
+  let current = null;
+  function openRegister(i) {
+    const t = TOURNAMENTS[i];
+    if (!t || t.status !== 'open') return;
+    current = t;
+    $('#reg-title').textContent = t.name;
+    $('#err').textContent = '';
+    $('#send').disabled = false;
+    go('register');
+  }
+
+  $('#send').addEventListener('click', function () {
+    if (!current) return;
+    const gid = $('#gid').value.trim();
+    const nick = $('#nick').value.trim();
+    const err = $('#err'), btn = $('#send');
+    if (gid.length < 2) { err.textContent = 'لطفاً آیدی بازی رو درست وارد کن'; return; }
+    err.textContent = '';
+    btn.disabled = true;
+    const payload = JSON.stringify({ tournament_id: current.id || '', tournament: current.name, game_id: gid, nickname: nick });
+    if (tg && tg.sendData) {
+      tg.sendData(payload);   // داده به ربات می‌رسه و مینی‌اپ بسته می‌شه
+    } else {
+      err.textContent = 'این صفحه باید داخل تلگرام باز بشه';
+      btn.disabled = false;
+    }
+  });
+
+  renderTournaments();
+  renderPast();
+  renderWinners();
+})();
+</script>
+</body>
+</html>
